@@ -1,6 +1,7 @@
 """SolarSnap website: one photo in, two AI models, one clear answer."""
 import base64
 import io
+from collections import Counter
 
 import requests
 import streamlit as st
@@ -68,28 +69,33 @@ def ask_models(jpeg):
 
 
 def draw_boxes(img, boxes):
-    img = img.copy()
+    """Draw every box the detector used, each labelled with how sure it is."""
+    scale = max(1, 1200 / img.width)  # enlarge small photos so the labels stay sharp
+    img = img.resize((round(img.width * scale), round(img.height * scale)))
     pen = ImageDraw.Draw(img)
-    line = max(3, img.width // 200)
-    font = ImageFont.load_default(size=max(16, img.width // 32))
+    line = max(3, img.width // 300)
+    font = ImageFont.load_default(size=img.width // 42)
+    placed = []
     for b in boxes:
-        if b["confidence"] < DETECTOR_MIN:
-            continue
-        name = tidy(b["class"])
-        colour = BOX_COLOURS.get(name, "#111827")
-        x, y = b["x"] - b["width"] / 2, b["y"] - b["height"] / 2
-        pen.rectangle([x, y, x + b["width"], y + b["height"]], outline=colour, width=line)
-        label = f"{name} {b['confidence']:.0%}"
-        left, top, right, bottom = pen.textbbox((0, 0), label, font=font)
-        w, h = right + 12, bottom + 8
-        lx = max(0, min(x, img.width - w))
-        ly = y - h if y >= h else y
-        pen.rectangle([lx, ly, lx + w, ly + h], fill=colour)
-        pen.text((lx + 6, ly + 2), label, fill="white", font=font)
+        x, y = (b["x"] - b["width"] / 2) * scale, (b["y"] - b["height"] / 2) * scale
+        w, h = b["width"] * scale, b["height"] * scale
+        colour = BOX_COLOURS.get(tidy(b["class"]), "#111827")
+        pen.rectangle([x, y, x + w, y + h], outline=colour, width=line)
+        placed.append((x, y, colour, f"{b['confidence']:.0%}"))
+    # labels go on last, so no box line crosses them
+    for x, y, colour, label in placed:
+        _, _, right, bottom = pen.textbbox((0, 0), label, font=font)
+        lw, lh = right + 10, bottom + 6
+        lx = max(0, min(x, img.width - lw))
+        ly = y - lh if y >= lh else max(0, y)
+        pen.rectangle([lx, ly, lx + lw, ly + lh], fill=colour)
+        pen.text((lx + 5, ly + 1), label, fill="white", font=font)
     return img
 
 
 st.set_page_config(page_title="SolarSnap", page_icon="☀️")
+# a little wider than normal, so the two photos fit side by side
+st.markdown("<style>[data-testid=stMainBlockContainer]{max-width:1100px}</style>", unsafe_allow_html=True)
 st.title("SolarSnap")
 st.write("Take a photo of a solar panel. Two AI models check it and give you one answer.")
 st.caption("Stay on the ground. Never climb onto a roof to take a photo.")
@@ -124,7 +130,15 @@ if file:
         st.info(f"### Not sure. Most likely: {status}\n**Best guess: {final}.** "
                 "The two models disagree. Take another photo, closer and without glare, to check.")
 
-    st.image(draw_boxes(photo, boxes))
+    used = [b for b in boxes if b["confidence"] >= DETECTOR_MIN]
+    before, after = st.columns(2)
+    before.image(photo, caption="Your photo", width="stretch")
+    if used:
+        counts = Counter(tidy(b["class"]) for b in used).most_common()
+        found = ", ".join(f"{name} x{n}" for name, n in counts)
+        after.image(draw_boxes(photo, used), caption=f"What the detector marked: {found}", width="stretch")
+    else:
+        after.image(photo, caption="The detector marked nothing", width="stretch")
 
     left, right = st.columns(2)
     left.metric("Model 1: detector", det, f"{det_conf:.0%} sure" if det_conf else "no problem found",
