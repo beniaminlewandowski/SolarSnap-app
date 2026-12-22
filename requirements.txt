@@ -1,0 +1,4 @@
+streamlit==1.69.0
+requests
+pillow
+pillow-heif
