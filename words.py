@@ -70,7 +70,7 @@ MAIN_HOW_2 = "By our own definition, marks that cover less than 2% of a panel co
 # ---------------- ADVICE PAGE: TOP AND QUESTIONS ----------------
 ADVICE_TITLE = "Cleaning and Inspection Advice"
 ADVICE_INTRO = "A photo can't show everything. Answer 5 quick questions to see whether your panels need a check."
-ADVICE_SURVEY = "**Most owners never check.** In our survey of 39 solar panel owners, 32 said their panels had never been inspected."
+ADVICE_SURVEY = "**Most owners never check.** In our survey of 41 solar panel owners, 34 said their panels had never been inspected."
 ASK_INSTALLED = "How long ago were your panels installed?"
 INSTALLED = ["Less than 2 years ago", "2 to 5 years ago", "More than 5 years ago", "I don't know"]
 ASK_INSPECTED = "When did an installer last inspect them?"
