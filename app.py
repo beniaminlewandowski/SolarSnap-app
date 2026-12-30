@@ -1,12 +1,11 @@
 """SolarSnap website: one photo in, two AI models, one clear answer."""
-import base64
 import io
 from collections import Counter
 
-import requests
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from models import ask_both
 from rule import DETECTOR_MIN, detector_answer, second_opinion, tidy
 
 try:  # lets iPhone HEIC photos open
@@ -32,40 +31,9 @@ def prepare(file):
     return img
 
 
-def find_predictions(result):
-    """Pick the two models' answers out of the workflow result, whatever the outputs were named."""
-    boxes, classifier = None, None
-    todo = [result]
-    while todo:
-        item = todo.pop()
-        if isinstance(item, list):
-            todo.extend(item)
-        elif isinstance(item, dict):
-            preds = item.get("predictions")
-            if "top" in item:
-                classifier = item
-            elif isinstance(preds, list) and all("x" in p for p in preds):
-                boxes = preds
-            else:
-                todo.extend(item.values())
-    if boxes is None or classifier is None:
-        raise ValueError("The workflow did not return both models' answers. Check its outputs.")
-    return boxes, classifier
-
-
 @st.cache_data(show_spinner=False, max_entries=50)
 def ask_models(jpeg):
-    s = st.secrets
-    url = f"https://serverless.roboflow.com/{s['WORKSPACE']}/workflows/{s['WORKFLOW_ID']}"
-    body = {
-        "api_key": s["ROBOFLOW_API_KEY"],
-        "inputs": {"image": {"type": "base64", "value": base64.b64encode(jpeg).decode()}},
-    }
-    reply = requests.post(url, json=body, timeout=90)
-    if reply.status_code != 200:
-        # Never show the raw request, because it contains the key.
-        raise RuntimeError(f"Roboflow replied with error {reply.status_code}: {reply.text[:200]}")
-    return find_predictions(reply.json()["outputs"])
+    return ask_both(jpeg, st.secrets["ROBOFLOW_API_KEY"])
 
 
 def draw_boxes(img, boxes):

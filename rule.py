@@ -1,8 +1,8 @@
 """SolarSnap second-opinion rule. Fixed on 22 Dec 2026, before the students' own photos were scored.
 
-Detector   = LBF model (draws boxes). Its answer is its most confident box of 35% or more.
+Detector   = draws boxes around problems. Its answer is its most confident box of 35% or more.
              No box means Clean.
-Classifier = LF v2 model (names the whole photo). Its answer is its top class.
+Classifier = names the whole picture. Its answer is its top class.
 """
 
 DETECTOR_MIN = 0.35    # best threshold on the detector's VALIDATION photos (Experiment 5)
