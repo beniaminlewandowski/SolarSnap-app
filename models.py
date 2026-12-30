@@ -1,4 +1,4 @@
-"""Asks SolarSnap's two AI models about one picture. Both pages use this file.
+"""Asks SolarSnap's two AI models about one picture. Every page uses this file.
 
 These are the final models from Experiment 10 (30 Dec 2026), trained on whole photos and on single panels.
 """
