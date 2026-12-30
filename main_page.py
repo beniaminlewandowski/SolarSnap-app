@@ -12,7 +12,7 @@ import words as w
 from cleaning import advise, covered, is_light
 from models import ask_both, send
 from panels import pick_panels, straighten
-from photos import open_photo, show_failure, to_jpeg
+from photos import ask_for_photo, check_kept_photo, forget, to_jpeg
 from rule import DETECTOR_MIN, detector_answer, second_opinion, tidy
 
 COLOURS = {"Clean": "#15803D", "Dirt": "#C2410C", "Bird-drop": "#7C3AED", "Damage": "#DC2626", "Snow": "#0369A1",
@@ -95,30 +95,21 @@ def in_words(answer, light=False):
     return w.SEEN[name] + ("" if answer["agree"] or light else w.NOT_SURE)
 
 
-def clear():
-    st.session_state.pop("main_result", None)
-    st.session_state["main_turn"] = st.session_state.get("main_turn", 0) + 1  # a new number empties the photo box
+def full_check(jpeg):
+    corners, whole, panels = check_photo(jpeg, st.secrets["ROBOFLOW_API_KEY"])
+    return corners, whole, panels, advise(whole, panels)
 
 
 st.title(w.MAIN_TITLE)
 st.write(w.MAIN_INTRO)
 
-# The result is kept in session_state, so it is still here after a visit to another page.
-if "main_result" not in st.session_state:
-    # no list of file types here: with one, some Android phones hide the camera and only show the gallery
-    file = st.file_uploader(w.MAIN_UPLOAD, key=f"main_photo{st.session_state.get('main_turn', 0)}")
-    if file:
-        jpeg = open_photo(file)
-        try:
-            with st.spinner(w.MAIN_BUSY):
-                corners, whole, panels = check_photo(jpeg, st.secrets["ROBOFLOW_API_KEY"])
-        except Exception as error:
-            show_failure(error)
-        st.session_state["main_result"] = (corners, whole, panels, advise(whole, panels))
-        st.rerun()
+if "main_photo" in st.session_state:
+    check_kept_photo("main", w.MAIN_BUSY, full_check)
+elif "main_result" not in st.session_state:
+    ask_for_photo("main", w.MAIN_UPLOAD)
 else:
     corners, whole, panels, advice = st.session_state["main_result"]
-    st.button(w.NEW_PHOTO, on_click=clear, type="primary")
+    st.button(w.NEW_PHOTO, on_click=forget, args=("main",), type="primary")
 
     for name, numbers in advice:
         text = getattr(w, name)

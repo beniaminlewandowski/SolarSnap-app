@@ -50,6 +50,8 @@ elif saved:
 
     show, text = inspection(saved, photo)
     show(text)
+    if text not in (w.INSPECT_NOW, w.INSPECT_PHOTO):  # damage needs an installer now, not a timetable
+        st.info(w.INSPECT_TIMING)
     if saved["dirt"] == 1:
         st.warning(w.WASH_YES)
     elif saved["dirt"] == 2 and not result:
